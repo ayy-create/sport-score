@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sport Score - Ultimate Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: #f8fafc; }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.5); }
+        .tab-active { border-bottom: 3px solid #10b981; color: #10b981; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 custom-scroll">
+
+    <div id="entry-portal" class="w-full max-w-md my-auto animate-fade">
+        <div class="text-center mb-10">
+            <h1 class="text-6xl font-black italic tracking-tighter text-white uppercase">Sport <span class="text-emerald-500">Score</span></h1>
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-[0.4em] mt-2">Professional Tournament Engine</p>
+            <p class="text-slate-600 text-[10px] font-bold mt-6 tracking-widest border-t border-slate-800 pt-4 w-1/2 mx-auto">Made By Shaurya Pawar</p>
+        </div>
+        
+        <div class="grid grid-cols-1 gap-4">
+            <button onclick="startMode('quick')" class="group bg-slate-900 border border-slate-800 p-6 rounded-3xl hover:border-emerald-500 transition-all text-left">
+                <h3 class="text-xl font-bold text-white group-hover:text-emerald-400">Quick Match</h3>
+                <p class="text-slate-500 text-sm">Instant face-off. No setup required.</p>
+            </button>
+            <button onclick="startMode('tournament')" class="group bg-slate-900 border border-slate-800 p-6 rounded-3xl hover:border-indigo-500 transition-all text-left">
+                <h3 class="text-xl font-bold text-white group-hover:text-indigo-400">Tournament Mode</h3>
+                <p class="text-slate-500 text-sm">Leagues, standings, and persistent squads.</p>
+            </button>
+        </div>
+    </div>
+
+    <div id="quick-setup" class="hidden w-full max-w-md p-6 bg-slate-900 rounded-3xl shadow-2xl border border-slate-800 my-auto animate-fade">
+        <h2 class="text-2xl font-black mb-6 italic text-emerald-400 uppercase">Face-Off Setup</h2>
+        
+        <div class="space-y-4">
+            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                <label class="text-[10px] text-slate-400 font-bold uppercase tracking-widest block mb-2">Home Team</label>
+                <input id="qTeamA" class="w-full p-2 bg-slate-900 border border-slate-600 rounded-lg outline-none mb-2 font-bold" placeholder="Team A Name">
+                <textarea id="qSquadA" class="w-full p-2 bg-slate-900 border border-slate-600 rounded-lg h-16 text-xs outline-none" placeholder="Players (Optional - leave blank for auto-generate)"></textarea>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                <label class="text-[10px] text-slate-400 font-bold uppercase tracking-widest block mb-2">Away Team</label>
+                <input id="qTeamB" class="w-full p-2 bg-slate-900 border border-slate-600 rounded-lg outline-none mb-2 font-bold" placeholder="Team B Name">
+                <textarea id="qSquadB" class="w-full p-2 bg-slate-900 border border-slate-600 rounded-lg h-16 text-xs outline-none" placeholder="Players (Optional - leave blank for auto-generate)"></textarea>
+            </div>
+
+            <div>
+                <label class="text-[10px] text-emerald-500 font-bold uppercase tracking-widest block mb-2">Match Overs</label>
+                <input id="qOvers" type="number" value="5" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none font-bold text-center text-lg focus:ring-2 ring-emerald-500">
+            </div>
+
+            <button onclick="launchQuickMatch()" class="w-full bg-emerald-600 py-4 rounded-xl font-black uppercase tracking-widest shadow-lg shadow-emerald-900/20 hover:bg-emerald-500 transition">PLAY BALL</button>
+            <button onclick="location.reload()" class="w-full py-2 text-xs font-bold text-slate-500 hover:text-white">Cancel</button>
+        </div>
+    </div>
+
+    <div id="tournament-setup" class="hidden w-full max-w-md p-8 bg-slate-900 rounded-3xl shadow-2xl border border-slate-800 my-auto animate-fade">
+        <h2 class="text-2xl font-black mb-6">Tournament Settings</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="text-[10px] text-slate-500 font-bold uppercase tracking-widest block mb-2">Tournament Name</label>
+                <input id="tourneyName" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-2xl outline-none focus:ring-2 ring-emerald-500" placeholder="Type name here (e.g. IPL 2024)">
+            </div>
+            
+            <div>
+                 <label class="text-[10px] text-slate-500 font-bold uppercase tracking-widest block mb-2">Format</label>
+                <select id="tourneyMode" onchange="togglePointsSetup()" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-2xl outline-none">
+                    <option value="points">Points Table (League)</option>
+                    <option value="knockout">Knockout (Elimination)</option>
+                </select>
+            </div>
+
+            <div id="points-config" class="grid grid-cols-3 gap-2">
+                <div class="text-center"><label class="text-[10px] text-emerald-500 font-bold uppercase">Win Pts</label><input id="ptsWin" type="number" value="2" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-center" placeholder="2"></div>
+                <div class="text-center"><label class="text-[10px] text-rose-500 font-bold uppercase">Loss Pts</label><input id="ptsLoss" type="number" value="0" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-center" placeholder="0"></div>
+                <div class="text-center"><label class="text-[10px] text-amber-500 font-bold uppercase">Draw Pts</label><input id="ptsDraw" type="number" value="1" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-center" placeholder="1"></div>
+            </div>
+            <button onclick="createTournament()" class="w-full bg-emerald-600 py-4 rounded-2xl font-black uppercase tracking-widest mt-4">Launch Tournament</button>
+        </div>
+    </div>
+
+    <div id="hub" class="hidden w-full max-w-2xl space-y-6 animate-fade">
+        <div class="flex justify-between items-center bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-xl">
+            <div>
+                <h1 id="displayTourneyName" class="text-2xl font-black italic"></h1>
+                <p id="displayTourneyMode" class="text-[10px] text-emerald-500 font-bold uppercase tracking-widest"></p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="downloadStats('tournament')" class="bg-slate-800 p-2 rounded-lg text-[10px] font-bold text-emerald-400 hover:bg-slate-700">⬇ REPORT</button>
+                <button onclick="resetAll()" class="bg-slate-800 p-2 rounded-lg text-[10px] font-bold text-rose-400 hover:bg-rose-900/20">RESET</button>
+            </div>
+        </div>
+
+        <div class="flex border-b border-slate-800">
+            <button onclick="switchTab('teams')" id="tab-teams" class="flex-1 py-3 font-bold text-sm tab-active">Teams</button>
+            <button onclick="switchTab('matches')" id="tab-matches" class="flex-1 py-3 font-bold text-sm text-slate-500">Matches</button>
+            <button onclick="switchTab('standings')" id="tab-standings" class="flex-1 py-3 font-bold text-sm text-slate-500">Standings</button>
+        </div>
+
+        <div id="view-teams" class="space-y-4">
+            <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800">
+                <label class="text-[10px] text-slate-500 font-bold uppercase tracking-widest block mb-2">Team Name</label>
+                <input id="tName" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl mb-4 outline-none" placeholder="Type team name here...">
+                
+                <label class="text-[10px] text-slate-500 font-bold uppercase tracking-widest block mb-2">Squad List</label>
+                <textarea id="tSquad" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl h-24 text-sm outline-none" placeholder="Type player names separated by commas (e.g. Virat, Rohit, Hardik...)"></textarea>
+                
+                <button onclick="addTeam()" class="w-full bg-slate-100 text-slate-900 py-3 rounded-xl font-bold mt-2 hover:bg-white transition">Register Team</button>
+            </div>
+            <div id="teamGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div id="view-matches" class="hidden space-y-4">
+            <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-widest block mb-2">Home Team</label>
+                        <select id="mTeamA" class="w-full bg-slate-800 p-3 rounded-xl border border-slate-700 outline-none text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase tracking-widest block mb-2">Away Team</label>
+                        <select id="mTeamB" class="w-full bg-slate-800 p-3 rounded-xl border border-slate-700 outline-none text-sm"></select>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="text-[10px] text-emerald-500 font-bold uppercase tracking-widest block mb-2">No. of Overs (Per Innings)</label>
+                    <input id="mOvers" type="number" value="5" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none font-bold text-center text-lg" placeholder="Type number of overs here...">
+                </div>
+                
+                <button onclick="launchMatch()" class="w-full bg-indigo-600 py-4 rounded-xl font-bold shadow-lg shadow-indigo-900/20 hover:bg-indigo-500 transition">START MATCH</button>
+            </div>
+            <div id="matchLog" class="space-y-2"></div>
+        </div>
+
+        <div id="view-standings" class="hidden">
+            <div class="bg-slate-900 rounded-3xl border border-slate-800 overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-800 text-slate-500 uppercase font-black">
+                        <tr><th class="p-4">Team</th><th class="p-4">P</th><th class="p-4">W</th><th class="p-4">L</th><th class="p-4">PTS</th><th class="p-4">NRR</th></tr>
+                    </thead>
+                    <tbody id="standingsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="hidden w-full max-w-md space-y-3 animate-fade">
+        <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800 relative overflow-hidden shadow-2xl">
+            <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500"></div>
+            <div class="flex justify-between items-start">
+                <div>
+                    <p id="appMatchTitle" class="text-slate-500 text-[10px] font-black uppercase tracking-widest"></p>
+                    <h2 id="appScore" class="text-6xl font-black text-white tracking-tighter my-2">0/0</h2>
+                </div>
+                <button onclick="undo()" class="bg-slate-800 px-4 py-2 rounded-xl text-[10px] font-black text-slate-400 hover:text-white border border-slate-700">UNDO</button>
+            </div>
+            <div class="flex justify-between items-end mt-4">
+                <p id="appOvers" class="text-emerald-400 font-mono text-3xl font-bold">0.0</p>
+                <p class="text-[10px] font-bold text-slate-500 tracking-widest uppercase">CRR: <span id="appCrr" class="text-slate-200">0.00</span></p>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 gap-2">
+            <div class="bg-slate-900/60 p-4 rounded-2xl border border-emerald-500/20 flex justify-between"><span id="sN" class="font-bold text-xs uppercase text-emerald-400">Striker</span><span id="sS" class="font-mono">0(0)</span></div>
+            <div class="bg-slate-900/30 p-4 rounded-2xl border border-slate-800 flex justify-between opacity-60"><span id="nsN" class="font-bold text-xs uppercase">Non-Striker</span><span id="nsS" class="font-mono">0(0)</span></div>
+        </div>
+
+        <div class="bg-slate-900 p-5 rounded-3xl border border-slate-800">
+            <p id="bN" class="text-xs font-black text-indigo-400 uppercase tracking-widest">-</p>
+            <div id="timeline" class="flex gap-2 mt-3 overflow-x-auto pb-2 custom-scroll"></div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+            <button onclick="ball(0)" class="bg-slate-800 p-5 rounded-2xl font-black text-xl hover:bg-slate-700">0</button>
+            <button onclick="ball(1)" class="bg-slate-800 p-5 rounded-2xl font-black text-xl hover:bg-slate-700">1</button>
+            <button onclick="ball(2)" class="bg-slate-800 p-5 rounded-2xl font-black text-xl hover:bg-slate-700">2</button>
+            <button onclick="ball(3)" class="bg-slate-800 p-5 rounded-2xl font-black text-xl hover:bg-slate-700">3</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="ball(4)" class="bg-indigo-600 p-5 rounded-2xl font-black text-xl shadow-lg shadow-indigo-950/50">FOUR</button>
+            <button onclick="ball(6)" class="bg-amber-500 p-5 rounded-2xl font-black text-xl text-black shadow-lg shadow-amber-950/50">SIX</button>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+            <button onclick="extra('WD')" class="bg-slate-900 border border-slate-800 p-3 rounded-xl text-[10px] font-bold">WIDE</button>
+            <button onclick="extra('NB')" class="bg-slate-900 border border-slate-800 p-3 rounded-xl text-[10px] font-bold">NO-BALL</button>
+            <button onclick="runOut()" class="bg-slate-900 border border-slate-800 p-3 rounded-xl text-[10px] font-bold">RUN-OUT</button>
+            <button onclick="wicket()" class="bg-rose-600 p-3 rounded-xl text-[10px] font-bold">WICKET</button>
+        </div>
+        <button onclick="swap()" class="w-full py-2 text-[10px] font-bold text-slate-600 uppercase tracking-widest hover:text-slate-400">Swap Strike</button>
+    </div>
+
+    <div id="result" class="hidden w-full max-w-md p-8 bg-slate-900 rounded-3xl border border-slate-800 text-center my-10 animate-fade shadow-2xl">
+        <h1 id="rBanner" class="text-4xl font-black text-emerald-400 mb-6 uppercase tracking-tighter italic">Match Over</h1>
+        <div id="rScorecard" class="text-left space-y-3 mb-8 text-sm p-4 bg-slate-950 rounded-2xl border border-slate-800"></div>
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadStats('match')" class="bg-indigo-600 p-4 rounded-2xl font-black uppercase text-xs">⬇ Scorecard</button>
+            <button onclick="finishMatchFlow()" id="nextBtn" class="bg-emerald-600 p-4 rounded-2xl font-black uppercase text-xs">Continue</button>
+        </div>
+    </div>
+
+    <div id="selector" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 p-8 rounded-3xl max-w-sm w-full border border-slate-700 text-center shadow-2xl">
+            <h2 id="selTitle" class="text-xl font-black mb-6 text-emerald-400 uppercase">Select</h2>
+            <div id="btns" class="grid grid-cols-2 gap-2 max-h-[50vh] overflow-y-auto p-1"></div>
+        </div>
+    </div>
+
+<script>
+    let tourney = JSON.parse(localStorage.getItem('sport_score_data')) || null;
+    let match, innings = 1, totalOversVal, history = [], currentIdxA, currentIdxB, isQuickMatch = false;
+
+    // Load Check
+    window.onload = () => { if(tourney && tourney.mode !== 'Quick') { initHub(); } };
+
+    // --- MODE SELECTION ---
+    function startMode(mode) {
+        document.getElementById('entry-portal').classList.add('hidden');
+        if(mode === 'quick') {
+            document.getElementById('quick-setup').classList.remove('hidden');
+        } else {
+            document.getElementById('tournament-setup').classList.remove('hidden');
+        }
+    }
+
+    // --- QUICK MATCH LOGIC ---
+    function launchQuickMatch() {
+        const nameA = document.getElementById('qTeamA').value || "Team A";
+        const nameB = document.getElementById('qTeamB').value || "Team B";
+        const rawSquadA = document.getElementById('qSquadA').value;
+        const rawSquadB = document.getElementById('qSquadB').value;
+        const overs = parseInt(document.getElementById('qOvers').value);
+
+        if(!overs || overs < 1) return alert("Please enter valid overs.");
+
+        // Auto-generate squad if empty
+        const genSquad = (raw, teamPrefix) => {
+            if(raw.trim().length > 0) return raw.split(',').map(s => s.trim());
+            return Array.from({length: 11}, (_, i) => `${teamPrefix} Player ${i+1}`);
+        };
+
+        const squadA = genSquad(rawSquadA, nameA);
+        const squadB = genSquad(rawSquadB, nameB);
+
+        // Build temporary tourney structure for engine compatibility
+        isQuickMatch = true;
+        tourney = {
+            name: "Quick Match", mode: "Quick",
+            teams: [
+                { name: nameA, squad: squadA },
+                { name: nameB, squad: squadB }
+            ],
+            matches: []
+        };
+        currentIdxA = 0;
+        currentIdxB = 1;
+        totalOversVal = overs;
+
+        document.getElementById('quick-setup').classList.add('hidden');
+        startInnings();
+    }
+
+    // --- TOURNAMENT LOGIC ---
+    function togglePointsSetup() {
+        document.getElementById('points-config').style.display = (document.getElementById('tourneyMode').value === 'points') ? 'grid' : 'none';
+    }
+
+    function createTournament() {
+        const name = document.getElementById('tourneyName').value;
+        if(!name) return alert("Please enter a Tournament Name.");
+        tourney = {
+            name, mode: document.getElementById('tourneyMode').value,
+            config: { win: parseInt(document.getElementById('ptsWin').value), loss: parseInt(document.getElementById('ptsLoss').value), draw: parseInt(document.getElementById('ptsDraw').value) },
+            teams: [], matches: []
+        };
+        document.getElementById('tournament-setup').classList.add('hidden');
+        initHub();
+    }
+
+    function initHub() {
+        document.getElementById('entry-portal').classList.add('hidden');
+        document.getElementById('hub').classList.remove('hidden');
+        document.getElementById('displayTourneyName').textContent = tourney.name;
+        document.getElementById('displayTourneyMode').textContent = tourney.mode + " Mode";
+        save(); renderHub();
+    }
+
+    function addTeam() {
+        const name = document.getElementById('tName').value;
+        const squad = document.getElementById('tSquad').value.split(',').map(s => s.trim());
+        if(!name || squad.length < 2) return alert("Please enter a valid Team Name and at least 2 players.");
+        tourney.teams.push({ name, squad, played: 0, won: 0, lost: 0, draw: 0, runsS: 0, ballsF: 0, runsC: 0, ballsB: 0 });
+        document.getElementById('tName').value = ""; document.getElementById('tSquad').value = "";
+        save(); renderHub();
+    }
+
+    function launchMatch() {
+        currentIdxA = document.getElementById('mTeamA').value;
+        currentIdxB = document.getElementById('mTeamB').value;
+        if(currentIdxA === "" || currentIdxB === "") return alert("Please add teams first.");
+        if(currentIdxA === currentIdxB) return alert("Select two different teams.");
+        totalOversVal = parseInt(document.getElementById('mOvers').value);
+        if(!totalOversVal || totalOversVal < 1) return alert("Please enter a valid number of overs.");
+        
+        document.getElementById('hub').classList.add('hidden');
+        startInnings();
+    }
+
+    // --- SCORING ENGINE ---
+    const cB = (n) => ({ name: n, runs: 0, balls: 0, out: false });
+    const cBow = (n) => ({ name: n, balls: 0, runs: 0, wickets: 0 });
+
+    function startInnings() {
+        let bat = (innings === 1) ? tourney.teams[currentIdxA].squad : tourney.teams[currentIdxB].squad;
+        let bowl = (innings === 1) ? tourney.teams[currentIdxB].squad : tourney.teams[currentIdxA].squad;
+        pick("Select Striker", bat, s1 => {
+            pick("Select Non-Striker", bat.filter(p => p !== s1), s2 => {
+                pick("Select Bowler", bowl, bl => {
+                    match = { runs: 0, wickets: 0, balls: 0, striker: cB(s1), nonStriker: cB(s2), bowler: cBow(bl), allB: {}, batStats: [], timeline: [] };
+                    match.allB[bl] = match.bowler;
+                    document.getElementById('app').classList.remove('hidden');
+                    renderApp();
+                });
+            });
+        });
+    }
+
+    function pick(t, list, cb) {
+        document.getElementById('selector').classList.remove('hidden');
+        document.getElementById('selTitle').textContent = t;
+        const c = document.getElementById('btns'); c.innerHTML = "";
+        list.forEach(i => {
+            let b = document.createElement('button');
+            b.className = "bg-slate-800 p-4 rounded-xl text-xs font-bold uppercase hover:bg-emerald-600 transition";
+            b.onclick = () => { document.getElementById('selector').classList.add('hidden'); cb(i); };
+            b.textContent = i; c.appendChild(b);
+        });
+    }
+
+    function ball(r) {
+        rec(); match.runs += r; match.striker.runs += r; match.striker.balls++;
+        match.balls++; match.bowler.balls++; match.bowler.runs += r;
+        match.timeline.push({ l: r, t: 'n' });
+        if(r%2 !== 0) swap();
+        checkInnings();
+    }
+
+    function extra(t) { rec(); match.runs++; match.bowler.runs++; match.timeline.push({ l: t, t: 'e' }); renderApp(); }
+
+    function wicket() {
+        rec(); match.wickets++; match.balls++; match.bowler.balls++; match.bowler.wickets++;
+        match.striker.balls++; match.striker.out = true; match.batStats.push(match.striker);
+        match.timeline.push({ l: 'W', t: 'w' });
+        handleNew(true);
+    }
+
+    function runOut() {
+        rec();
+        pick("Runs Completed?", ["0","1","2","3","4"], r => {
+            const run = parseInt(r); match.runs += run; match.striker.runs += run;
+            pick("Who is Out?", [match.striker.name, match.nonStriker.name], v => {
+                match.wickets++; match.balls++; match.bowler.balls++;
+                let isS = (v === match.striker.name);
+                let p = isS ? match.striker : match.nonStriker;
+                p.out = true; if(isS) p.balls++;
+                match.batStats.push(p); match.timeline.push({ l: 'RO', t: 'w' });
+                handleNew(isS);
+            });
+        });
+    }
+
+    function handleNew(isS) {
+        let squad = (innings === 1) ? tourney.teams[currentIdxA].squad : tourney.teams[currentIdxB].squad;
+        let done = match.batStats.map(b => b.name);
+        let rem = squad.filter(n => !done.includes(n) && n !== match.striker.name && n !== match.nonStriker.name);
+        if(rem.length === 0 || match.wickets >= squad.length - 1) checkInnings(true);
+        else pick("New Batter", rem, n => { if(isS) match.striker = cB(n); else match.nonStriker = cB(n); checkInnings(); });
+    }
+
+    function checkInnings(force = false) {
+        let target = (innings === 2) ? (history[0].score + 1) : Infinity;
+        if(innings === 2 && match.runs >= target) return end();
+        if(force || match.balls >= totalOversVal * 6) end();
+        else if(match.balls % 6 === 0 && match.timeline.filter(b=>b.t!=='e').length % 6 === 0) {
+            swap();
+            let squad = (innings === 1) ? tourney.teams[currentIdxB].squad : tourney.teams[currentIdxA].squad;
+            pick("Select Bowler", squad.filter(n => n !== match.bowler.name), n => {
+                if(!match.allB[n]) match.allB[n] = cBow(n);
+                match.bowler = match.allB[n]; match.timeline = []; renderApp();
+            });
+        } else renderApp();
+    }
+
+    function end() {
+        if(innings === 1) {
+            const d = JSON.parse(JSON.stringify(match));
+            innings = 2; history = [{ score: d.runs, data: d }];
+            alert("Innings Over! Target: " + (d.runs + 1)); startInnings();
+        } else finalize();
+    }
+
+    function finalize() {
+        let inn1 = history[0].data, inn2 = match;
+        let tA = tourney.teams[currentIdxA], tB = tourney.teams[currentIdxB];
+        
+        if (inn1.runs === inn2.runs) {
+            pick("Scores Tied!", ["Super Over", "Declare Draw"], choice => {
+                if (choice === "Super Over") {
+                    innings = 1; totalOversVal = 1; history = [];
+                    document.getElementById('app').classList.add('hidden');
+                    alert("Super Over Initiated!"); startInnings();
+                } else recordResult("Draw");
+            });
+        } else {
+            recordResult(inn2.runs > inn1.runs ? tB.name : tA.name);
+        }
+    }
+
+    function recordResult(winner) {
+        document.getElementById('app').classList.add('hidden');
+        document.getElementById('result').classList.remove('hidden');
+        let tA = tourney.teams[currentIdxA], tB = tourney.teams[currentIdxB];
+        let inn1 = history[0].data, inn2 = match;
+
+        document.getElementById('rBanner').textContent = (winner === "Draw") ? "Match Drawn" : winner + " Won!";
+        
+        if(!isQuickMatch) {
+            tA.played++; tB.played++;
+            if(winner === tA.name) { tA.won++; tB.lost++; } 
+            else if(winner === tB.name) { tB.won++; tA.lost++; }
+            else { tA.draw++; tB.draw++; }
+
+            tA.runsS += inn1.runs; tA.ballsF += inn1.balls; tA.runsC += inn2.runs; tA.ballsB += inn2.balls;
+            tB.runsS += inn2.runs; tB.ballsF += inn2.balls; tB.runsC += inn1.runs; tB.ballsB += inn1.balls;
+        }
+        
+        tourney.matches.push({ a: tA.name, b: tB.name, w: winner, s1: `${inn1.runs}/${inn1.wickets}`, s2: `${inn2.runs}/${inn2.wickets}` });
+        document.getElementById('rScorecard').innerHTML = `<b>${tA.name}:</b> ${inn1.runs}/${inn1.wickets}<br><b>${tB.name}:</b> ${inn2.runs}/${inn2.wickets}`;
+        if(!isQuickMatch) save();
+
+        // Update Button Text
+        document.getElementById('nextBtn').textContent = isQuickMatch ? "Main Menu" : "Next Match";
+    }
+
+    function finishMatchFlow() {
+        if(isQuickMatch) return location.reload();
+        
+        document.getElementById('result').classList.add('hidden');
+        document.getElementById('hub').classList.remove('hidden');
+        innings = 1; history = []; switchTab('standings'); renderHub();
+    }
+
+    // --- UI/UTILS ---
+    function renderHub() {
+        const tG = document.getElementById('teamGrid'), sT = document.getElementById('standingsTable'), mA = document.getElementById('mTeamA'), mB = document.getElementById('mTeamB'), mL = document.getElementById('matchLog');
+        tG.innerHTML = ""; sT.innerHTML = ""; mA.innerHTML = ""; mB.innerHTML = ""; mL.innerHTML = "";
+        
+        mA.innerHTML = `<option value="" disabled selected>Select Team</option>`;
+        mB.innerHTML = `<option value="" disabled selected>Select Team</option>`;
+
+        tourney.teams.forEach((t, i) => {
+            tG.innerHTML += `<div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex justify-between"><span>${t.name}</span><button onclick="tourney.teams.splice(${i},1);save();renderHub();" class="text-rose-500 font-bold">X</button></div>`;
+            mA.innerHTML += `<option value="${i}">${t.name}</option>`; 
+            mB.innerHTML += `<option value="${i}">${t.name}</option>`;
+            let nrr = (t.ballsF > 0 && t.ballsB > 0) ? ((t.runsS/(t.ballsF/6)) - (t.runsC/(t.ballsB/6))).toFixed(3) : "0.000";
+            let pts = (t.won * tourney.config.win) + (t.draw * tourney.config.draw) + (t.lost * tourney.config.loss);
+            sT.innerHTML += `<tr class="border-b border-slate-800"><td class="p-4 font-bold">${t.name}</td><td class="p-4">${t.played}</td><td class="p-4">${t.won}</td><td class="p-4">${t.lost}</td><td class="p-4 text-emerald-400 font-bold">${pts}</td><td class="p-4 font-mono">${nrr}</td></tr>`;
+        });
+        tourney.matches.slice().reverse().forEach(m => { mL.innerHTML += `<div class="bg-slate-900/40 p-3 rounded-xl border border-slate-800 flex justify-between text-[10px] font-bold uppercase"><span>${m.a} vs ${m.b}</span><span class="text-emerald-500">${m.w}</span></div>`; });
+    }
+
+    function renderApp() {
+        document.getElementById('appMatchTitle').textContent = tourney.teams[currentIdxA].name + " vs " + tourney.teams[currentIdxB].name;
+        document.getElementById('appScore').textContent = match.runs + "/" + match.wickets;
+        document.getElementById('appOvers').textContent = Math.floor(match.balls/6) + "." + (match.balls%6);
+        document.getElementById('appCrr').textContent = (match.balls > 0) ? (match.runs / (match.balls/6)).toFixed(2) : "0.00";
+        document.getElementById('sN').textContent = match.striker.name; document.getElementById('sS').textContent = match.striker.runs + "(" + match.striker.balls + ")";
+        document.getElementById('nsN').textContent = match.nonStriker.name; document.getElementById('nsS').textContent = match.nonStriker.runs + "(" + match.nonStriker.balls + ")";
+        document.getElementById('bN').textContent = match.bowler.name + " (" + match.bowler.wickets + "-" + match.bowler.runs + ")";
+        const line = document.getElementById('timeline'); line.innerHTML = "";
+        match.timeline.forEach(b => { let d = document.createElement('div'); d.className = "w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-slate-800 border border-slate-700"; d.textContent = b.l; line.appendChild(d); });
+    }
+
+    function downloadStats(type) {
+        let content = `SPORT SCORE - ${type.toUpperCase()} REPORT\n==============================\n\n`;
+        if (type === 'match') {
+            const m = tourney.matches[tourney.matches.length - 1];
+            content += `Match: ${m.a} vs ${m.b}\nWinner: ${m.w}\nScore 1: ${m.s1}\nScore 2: ${m.s2}\n`;
+        } else {
+            content += `Tournament: ${tourney.name}\n\nStandings:\nTeam | Played | Won | Lost | Points | NRR\n`;
+            tourney.teams.forEach(t => {
+                let pts = (t.won * tourney.config.win) + (t.draw * tourney.config.draw) + (t.lost * tourney.config.loss);
+                content += `${t.name} | ${t.played} | ${t.won} | ${t.lost} | ${pts} | ${((t.runsS/(t.ballsF/6)) - (t.runsC/(t.ballsB/6))).toFixed(3)}\n`;
+            });
+        }
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `SportScore_${type}.txt`; a.click();
+    }
+
+    function switchTab(t) {
+        ['teams', 'matches', 'standings'].forEach(v => { document.getElementById('view-' + v).classList.add('hidden'); document.getElementById('tab-' + v).classList.remove('tab-active'); });
+        document.getElementById('view-' + t).classList.remove('hidden'); document.getElementById('tab-' + t).classList.add('tab-active');
+    }
+    function save() { if(!isQuickMatch) localStorage.setItem('sport_score_data', JSON.stringify(tourney)); }
+    function resetAll() { if(confirm("This will delete all data. Continue?")) { localStorage.clear(); location.reload(); } }
+    function rec() { history.push(JSON.parse(JSON.stringify(match))); }
+    function undo() { if(history.length > 0) { match = history.pop(); renderApp(); } }
+    function swap() { [match.striker, match.nonStriker] = [match.nonStriker, match.striker]; renderApp(); }
+</script>
+</body>
+</html>
